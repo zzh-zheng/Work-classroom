@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>教室借用・收費・課表</title>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>工作系統</title>
 <style>
 :root{--bg:#f7f6f2;--card:#fff;--tx:#222;--mu:#777;--bd:#e3e0d8;--ac:#2f6f5e;--ac2:#e8f1ee;--wa:#c0562b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--card:#222426;--tx:#eee;--mu:#9a9a9a;--bd:#383a3d;--ac:#5fb59d;--ac2:#25352f;--wa:#e8845a}}
@@ -34,7 +34,7 @@ label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mu)}dialog input
 #em,#pw{width:100%}html,body{overflow-x:hidden}
 .cell.rest{background:rgba(224,90,90,.18)}.tb.rest{background-color:rgba(224,90,90,.14)}.th.rest{color:#c0392b;font-weight:600}
 </style></head><body><div class="wrap">
-<h1>📚 教室借用・收費・課表</h1><div class="mu" style="margin:-6px 0 8px"><span id="who"></span> <button id="lo" style="display:none;padding:2px 10px;font-size:12px" onclick="auth.signOut()">登出</button></div>
+<h1>📚 工作系統</h1><div class="mu" style="margin:-6px 0 8px"><span id="who"></span> <button id="lo" style="display:none;padding:2px 10px;font-size:12px" onclick="auth.signOut()">登出</button></div>
 <div class="tabs" id="tabs"></div><div id="app"></div></div>
 <dialog id="dlg"></dialog>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -65,12 +65,12 @@ let F={st:'',pu:'',rs:'',pd:'',from:'',to:''};
 const flt=r=>S.bk.filter(b=>(can('all')||b.student===me.student)&&(!F.st||b.student===F.st)&&(!F.pu||b.purpose===F.pu)&&(!F.rs||(F.rs==='1')===!!b.resched)&&(!F.pd||(F.pd==='1')===!!b.paid)&&(!r||((!F.from||b.date>=F.from)&&(!F.to||b.date<=F.to)))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
 const stOpts=(sel,all)=>(all?'<option value="">全部學生</option>':'')+S.st.map(s=>`<option ${s.name===sel?'selected':''}>${esc(s.name)}</option>`).join('');
 function fbar(r){const wm=F.pu=='工作';return `<div class="bar sw">${can('all')&&!wm?`<select onchange="F.st=this.value;go()">${stOpts(F.st,1)}</select>`:''}
-<select onchange="F.pu=this.value;if(this.value=='工作')F.st=F.rs=F.pd='';go()"><option value="">全部用途</option>${['家教','其他'].concat(me.admin?['工作']:[]).map(p=>`<option ${F.pu==p?'selected':''}>${p}</option>`).join('')}</select>
+<select onchange="F.pu=this.value;if(this.value=='工作')F.st=F.rs='';go()"><option value="">全部用途</option>${['家教','其他'].concat(me.admin?['工作']:[]).map(p=>`<option ${F.pu==p?'selected':''}>${p}</option>`).join('')}</select>
 ${wm?'':`<select onchange="F.rs=this.value;go()"><option value="">調課不拘</option><option value="1" ${F.rs=='1'?'selected':''}>僅調課</option><option value="0" ${F.rs=='0'?'selected':''}>未調課</option></select>`}
-${r?`${wm?'':`<select onchange="F.pd=this.value;go()"><option value="">繳費不拘</option><option value="1" ${F.pd=='1'?'selected':''}>已收</option><option value="0" ${F.pd=='0'?'selected':''}>未收</option></select>`}<input type="date" value="${F.from}" onchange="F.from=this.value;go()"> ~ <input type="date" value="${F.to}" onchange="F.to=this.value;go()">
+${r?`<select onchange="F.pd=this.value;go()"><option value="">繳費不拘</option><option value="1" ${F.pd=='1'?'selected':''}>已收</option><option value="0" ${F.pd=='0'?'selected':''}>未收</option></select><input type="date" value="${F.from}" onchange="F.from=this.value;go()"> ~ <input type="date" value="${F.to}" onchange="F.to=this.value;go()">
 <button onclick="qm(0)">本月</button><button onclick="qm(-1)">上月</button><button onclick="F.from=F.to='';go()">全部期間</button>`:''}</div>`}
 function qm(k){const n=new Date();const a=new Date(n.getFullYear(),n.getMonth()+k,1),b=new Date(n.getFullYear(),n.getMonth()+k+1,0);F.from=fd(a);F.to=fd(b);go()}
-const wflt=r=>(me.admin&&!F.st&&(!F.pu||F.pu=='工作')&&!F.rs&&!F.pd)?S.wk.filter(w=>!r||((!F.from||w.date>=F.from)&&(!F.to||w.date<=F.to))).map(w=>Object.assign({w:1,purpose:'工作',student:''},w)):[];
+const wflt=r=>(me.admin&&!F.st&&(!F.pu||F.pu=='工作')&&!F.rs)?S.wk.filter(w=>(!F.pd||(F.pd==='1')===!!w.paid)&&(!r||((!F.from||w.date>=F.from)&&(!F.to||w.date<=F.to)))).map(w=>Object.assign({w:1,purpose:'工作',student:''},w)):[];
 const chip=b=>b.w?`<div class="chip" style="--h:${col(b.job)};border-left-style:dashed" onclick="event.stopPropagation();edit('${b.id}')">${b.start}-${b.end} 💼${esc(b.job)}</div>`:`<div class="chip" style="--h:${col(b.student||b.purpose)}" onclick="event.stopPropagation();edit('${b.id}')">${b.start}-${b.end} ${esc(b.student||b.purpose)}${b.resched?' 🔁'+(mode=='month'?'':'（原'+b.orig.slice(5)+'）'):''}</div>`;
 function step(n){if(mode=='month')cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);else cur=add(cur,mode=='week'?7*n:n);go()}
 function vCal(){
@@ -97,14 +97,14 @@ const jobNames=()=>[...new Set(S.wk.map(x=>x.job))];
 function wt(i){const k=jobNames()[i];WF[k]=!WF[k];try{localStorage.setItem('wf',JSON.stringify(WF))}catch(e){}go()}
 function workBox(){
  const jn=jobNames(),W=wflt(1).filter(w=>!WF[w.job]).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),m={};
- W.forEach(w=>{const o=m[w.job]=m[w.job]||{c:0,h:0,a:0};o.c++;o.h+=hrs(w);o.a+=hrs(w)*w.rate;(o.r=o.r||new Set()).add(w.rate)});
- const ns=Object.keys(m),tot=ns.reduce((a,n)=>a+m[n].a,0),th=ns.reduce((a,n)=>a+m[n].h,0);
+ W.forEach(w=>{const o=m[w.job]=m[w.job]||{c:0,h:0,a:0};o.c++;o.h+=hrs(w);o.a+=hrs(w)*w.rate;(o.r=o.r||new Set()).add(w.rate);if(w.paid)o.p=(o.p||0)+hrs(w)*w.rate});
+ const ns=Object.keys(m),tot=ns.reduce((a,n)=>a+m[n].a,0),th=ns.reduce((a,n)=>a+m[n].h,0),tp=ns.reduce((a,n)=>a+(m[n].p||0),0);
  return `<div class="card"><b>其他工作</b><div class="mu">勾選要計算的工作；每個工作各自用自己的時薪算薪資。</div>
  <div class="bar" style="margin:8px 0">${jn.map((j,i)=>`<label style="margin:0;display:flex;gap:4px;align-items:center;color:var(--tx)"><input type="checkbox" style="width:auto" ${WF[j]?'':'checked'} onchange="wt(${i})">${esc(j)}</label>`).join('')||'<span class="mu">還沒有工作紀錄，到行事曆新增，用途選「工作」</span>'}</div>
- <div class="bar" style="margin-bottom:8px"><button class="pri" onclick="expWk()">⬇ 匯出已勾選工作明細（CSV）</button></div>
- <div class="sum"><div>已選工作薪資合計<b>${money(tot)}</b></div><div>已選工作總時數<b>${fh(th)}</b></div></div>
- <div class="scroll"><table><tr><th>工作</th><th class="r">次數</th><th class="r">總時數</th><th class="r">時薪</th><th class="r">薪資</th></tr>${ns.map(n=>`<tr><td>${esc(n)}</td><td class="r">${m[n].c}</td><td class="r">${fh(m[n].h)}</td><td class="r">${m[n].r.size>1?'平均 ':''}${money(m[n].h?m[n].a/m[n].h:0)}</td><td class="r">${money(m[n].a)}</td></tr>`).join('')||'<tr><td colspan=5 class="mu">沒有符合的工作紀錄</td></tr>'}</table></div>
- <div class="scroll" style="margin-top:8px"><table><tr><th>日期</th><th>時間</th><th>工作</th><th class="r">時薪</th><th class="r">時數</th><th class="r">薪資</th></tr>${W.map(w=>`<tr onclick="edit('${w.id}')" style="cursor:pointer"><td>${w.date}（${wd(pdt(w.date))}）</td><td>${w.start}-${w.end}</td><td>${esc(w.job)}</td><td class="r">${money(w.rate)}</td><td class="r">${hrs(w)}</td><td class="r">${money(hrs(w)*w.rate)}</td></tr>`).join('')}</table></div></div>`}
+ <div class="bar sw" style="margin-bottom:8px"><button class="pri" onclick="expWk()">⬇ 匯出已勾選工作明細（CSV）</button><button onclick="payAllW(true)">已勾選工作全部標為已收</button><button onclick="payAllW(false)">全部標為未收</button></div>
+ <div class="sum"><div>已選工作薪資合計<b>${money(tot)}</b></div><div>已選工作總時數<b>${fh(th)}</b></div><div>已收<b>${money(tp)}</b></div><div>未收<b>${money(tot-tp)}</b></div></div>
+ <div class="scroll"><table><tr><th>工作</th><th class="r">次數</th><th class="r">總時數</th><th class="r">時薪</th><th class="r">薪資</th><th class="r">已收</th><th class="r">未收</th></tr>${ns.map(n=>`<tr><td>${esc(n)}</td><td class="r">${m[n].c}</td><td class="r">${fh(m[n].h)}</td><td class="r">${m[n].r.size>1?'平均 ':''}${money(m[n].h?m[n].a/m[n].h:0)}</td><td class="r">${money(m[n].a)}</td><td class="r">${money(m[n].p||0)}</td><td class="r">${money(m[n].a-(m[n].p||0))}</td></tr>`).join('')||'<tr><td colspan=7 class="mu">沒有符合的工作紀錄</td></tr>'}</table></div>
+ <div class="scroll" style="margin-top:8px"><table><tr><th>日期</th><th>時間</th><th>工作</th><th class="r">時薪</th><th class="r">時數</th><th class="r">薪資</th><th>收款</th></tr>${W.map(w=>`<tr onclick="edit('${w.id}')" style="cursor:pointer"><td>${w.date}（${wd(pdt(w.date))}）</td><td>${w.start}-${w.end}</td><td>${esc(w.job)}</td><td class="r">${money(w.rate)}</td><td class="r">${hrs(w)}</td><td class="r">${money(hrs(w)*w.rate)}</td><td onclick="event.stopPropagation()"><input type="checkbox" style="width:auto" ${w.paid?'checked':''} onchange="payW('${w.id}',this.checked)"> ${w.paid?'已收 '+(w.paidDate||'').slice(5):'未收'}</td></tr>`).join('')}</table></div></div>`}
 function csv(rows){return '\ufeff'+rows.map(r=>r.map(c=>{c=String(c??'');return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n')}
 let XS={};
 function xst(i){const k=S.st[i].name;XS[k]=!XS[k];go()}
@@ -122,11 +122,11 @@ function expSt(){
 function expWk(){
  const W=wflt(1).filter(w=>!WF[w.job]).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
  if(!W.length)return alert('沒有符合的資料');
- const rows=[['日期','星期','時間','工作','時薪','時數','薪資']],m={};
- W.forEach(w=>{const h=hrs(w),a=h*w.rate;rows.push([w.date,'週'+wd(pdt(w.date)),w.start+'-'+w.end,w.job,w.rate,h,a]);const o=m[w.job]=m[w.job]||{h:0,a:0};o.h+=h;o.a+=a});
- rows.push([]);rows.push(['小計','','','工作','','時數','薪資']);
- let th=0,ta=0;Object.keys(m).forEach(n=>{th+=m[n].h;ta+=m[n].a;rows.push(['','','',n,'',m[n].h,m[n].a])});
- rows.push(['合計','','','','',th,ta]);
+ const rows=[['日期','星期','時間','工作','時薪','時數','薪資','收款','收款日']],m={};
+ W.forEach(w=>{const h=hrs(w),a=h*w.rate;rows.push([w.date,'週'+wd(pdt(w.date)),w.start+'-'+w.end,w.job,w.rate,h,a,w.paid?'已收':'未收',w.paid?(w.paidDate||''):'']);const o=m[w.job]=m[w.job]||{h:0,a:0,p:0};o.h+=h;o.a+=a;if(w.paid)o.p+=a});
+ rows.push([]);rows.push(['小計','','','工作','','時數','薪資','已收','未收']);
+ let th=0,ta=0,tp=0;Object.keys(m).forEach(n=>{const o=m[n];th+=o.h;ta+=o.a;tp+=o.p;rows.push(['','','',n,'',o.h,o.a,o.p,o.a-o.p])});
+ rows.push(['合計','','','','',th,ta,tp,ta-tp]);
  dl('工作明細'+(F.from?'_'+F.from:'')+(F.to?'_'+F.to:'')+'.csv',rows)}
 function dl(name,rows){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}));a.download=name;a.click()}
 function vFee(){
@@ -188,7 +188,7 @@ function wdel(id){if(confirm('刪除這筆工作紀錄？'))wr(()=>DB.doc('works
 let AJ='';
 function wlist(){const L=S.wk.filter(w=>!AJ||w.job==AJ).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
  return `<div class="card"><b>工作紀錄管理</b><div class="bar sw" style="margin:8px 0"><select onchange="AJ=this.value;go()"><option value="">全部工作</option>${[...new Set(S.wk.map(w=>w.job))].map(j=>`<option ${j==AJ?'selected':''}>${esc(j)}</option>`).join('')}</select><button class="pri" onclick="edit(null,'',1)">＋ 新增工作行程</button></div><div class="mu">共 ${L.length} 筆</div>
- <div class="scroll" style="max-height:360px;overflow-y:auto"><table><tr><th>日期</th><th>時間</th><th>工作</th><th class="r">時薪</th><th class="r">時數</th><th class="r">薪資</th><th></th></tr>${L.map(w=>`<tr><td>${w.date}（${wd(pdt(w.date))}）</td><td>${w.start}-${w.end}</td><td>${esc(w.job)}</td><td class="r">${money(w.rate)}</td><td class="r">${hrs(w)}</td><td class="r">${money(hrs(w)*w.rate)}</td><td><button onclick="edit('${w.id}')">編輯</button> <button class="del" onclick="wdel('${w.id}')">刪除</button></td></tr>`).join('')||'<tr><td colspan=7 class="mu">沒有工作紀錄</td></tr>'}</table></div></div>`}
+ <div class="scroll" style="max-height:360px;overflow-y:auto"><table><tr><th>日期</th><th>時間</th><th>工作</th><th class="r">時薪</th><th class="r">時數</th><th class="r">薪資</th><th>收款</th><th></th></tr>${L.map(w=>`<tr><td>${w.date}（${wd(pdt(w.date))}）</td><td>${w.start}-${w.end}</td><td>${esc(w.job)}</td><td class="r">${money(w.rate)}</td><td class="r">${hrs(w)}</td><td class="r">${money(hrs(w)*w.rate)}</td><td><input type="checkbox" style="width:auto" ${w.paid?'checked':''} onchange="payW('${w.id}',this.checked)"> ${w.paid?'已收':'未收'}</td><td><button onclick="edit('${w.id}')">編輯</button> <button class="del" onclick="wdel('${w.id}')">刪除</button></td></tr>`).join('')||'<tr><td colspan=8 class="mu">沒有工作紀錄</td></tr>'}</table></div></div>`}
 const restOf=k=>S.rest.find(x=>x.d==k);
 const rsave=l=>wr(()=>DB.doc('settings/rest').set({days:l}));
 function rdAdd(){const a=$('#rd1').value,b=$('#rd2').value||a,n=$('#rdn').value.trim();if(!a||b<a)return alert('請選擇日期（結束日不能早於開始日）');if((pdt(b)-pdt(a))/864e5>366)return alert('一次最多設定一年');const m=new Map(S.rest.map(x=>[x.d,x.n||'']));for(let d=pdt(a);fd(d)<=b;d=add(d,1))m.set(fd(d),n);rsave([...m].map(([d,n])=>({d,n})).sort((x,y)=>x.d.localeCompare(y.d)))}
@@ -203,6 +203,8 @@ const jsave=l=>wr(()=>DB.doc('works/_jobs').set({list:l}));
 function jadd(){const n=$('#jn').value.trim();if(!n||S.jobs.some(j=>j.name===n))return alert('請輸入不重複的工作名稱');jsave(S.jobs.concat([{name:n,rate:+$('#jr').value||0}]))}
 function jrate(i,v){jsave(S.jobs.map((j,k)=>k==i?{name:j.name,rate:+v||0}:j))}
 function jdel(i){if(confirm('刪除這個工作？既有的行程紀錄不會被刪'))jsave(S.jobs.filter((_,k)=>k!=i))}
+function payW(id,v){wr(()=>DB.doc('works/'+id).update({paid:v,paidDate:v?fd(new Date()):''}))}
+function payAllW(v){const L=wflt(1).filter(w=>!WF[w.job]);if(!L.length)return alert('目前沒有符合的工作紀錄');if(!confirm('把目前勾選、篩選出的 '+L.length+' 筆工作標為'+(v?'已收':'未收')+'？'))return;wr(async()=>{for(const w of L)await DB.doc('works/'+w.id).update({paid:v,paidDate:v?fd(new Date()):''})})}
 function pay(id,v){wr(()=>DB.doc('bookings/'+id).update({paid:v,paidDate:v?fd(new Date()):''}))}
 function payAll(v){const L=flt(1).filter(b=>b.purpose=='家教');if(!L.length)return alert('目前沒有符合的家教紀錄');if(!confirm('把目前篩選出的 '+L.length+' 堂標為'+(v?'已收':'未收')+'？'))return;wr(async()=>{for(const b of L)await DB.doc('bookings/'+b.id).update({paid:v,paidDate:v?fd(new Date()):''})})}
 function sv(id){
@@ -214,6 +216,7 @@ function sv(id){
   if(p=='家教'){o.student=$('#f_st').value;if(!o.student)return alert('請選擇學生')}
   if(o.resched){o.orig=$('#f_o').value;if(!o.orig)return alert('請填原本上課日期')}}
  for(let i=0;i<n;i++)list.push(Object.assign({},o,{date:fd(add(pdt(date),7*i)),id:id||Date.now().toString(36)+Math.random().toString(36).slice(2,6)}));
+ if(isW){if(id){const e=S.wk.find(y=>y.id==id)||{};list[0].paid=!!e.paid;list[0].paidDate=e.paidDate||''}else list.forEach(x=>{x.paid=false;x.paidDate=''})}
  if(!isW){
   if(id){const e=S.bk.find(y=>y.id==id)||{};list[0].paid=!!e.paid;list[0].paidDate=e.paidDate||''}else list.forEach(x=>{x.paid=false;x.paidDate=''});
   const clash=list.filter(x=>S.bk.some(y=>y.id!=x.id&&y.date==x.date&&tm(y.start)<tm(x.end)&&tm(x.start)<tm(y.end)));
